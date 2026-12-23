@@ -1,0 +1,112 @@
+<!doctype html><html lang="ms"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>bedo</title>
+<meta name="claude:search" content="bedo ialah aplikasi senarai tugas berbahasa Melayu bertema biru dan kuning. Pengguna menambah tugas dengan catatan, tarikh, masa, keutamaan dan kategori, lalu menandanya siap.">
+<meta name="theme-color" content="#1740c9">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2fd;--card:#fff;--ink:#0d1b4c;--mute:#596591;--blue:#1740c9;--yel:#ffcc1f;--red:#c22f3d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#081030;--card:#111c46;--ink:#eef2ff;--mute:#a9b4dd;--red:#ff8b94;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#081030;--card:#111c46;--ink:#eef2ff;--mute:#a9b4dd;--red:#ff8b94;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem 1rem 6rem}
+header{background:var(--blue);color:#fff;border-radius:1.5rem;padding:1.25rem}
+h1{margin:0;font-size:2.8rem;font-weight:800;letter-spacing:-.05em;color:var(--yel);line-height:1.1}
+progress{width:100%;height:.7rem;appearance:none;border:0;border-radius:1rem;overflow:hidden;background:#ffffff33}
+progress::-webkit-progress-bar{background:#ffffff33}progress::-webkit-progress-value{background:var(--yel);transition:width .4s}progress::-moz-progress-bar{background:var(--yel)}
+input,select,textarea,button{font:inherit;color:inherit;border:2px solid #7d8fd055;border-radius:.8rem;padding:.6rem .8rem;background:var(--card);width:100%}
+button{width:auto;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#q{margin:1rem 0 .6rem}
+#due{margin-top:1rem;background:var(--yel);color:#0d1b4c;border-radius:1.25rem;padding:1rem}
+#due h2{margin:0 0 .25rem;font-size:1.15rem;font-weight:800}
+#due div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .8rem;padding:.45rem 0;border-top:1px solid #0d1b4c33;overflow-wrap:anywhere}
+#due b,.cd{font-variant-numeric:tabular-nums}
+.cd{display:block;font-weight:600}
+nav{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.5rem}
+nav button{white-space:nowrap;border-radius:2rem}
+nav [aria-pressed=true],.main{background:var(--yel);border-color:var(--yel);color:#0d1b4c}
+ul{list-style:none;padding:0;margin:.5rem 0}
+li{background:var(--card);border-radius:1rem;margin-bottom:.6rem;padding:.8rem;display:flex;gap:.8rem;border-left:.45rem solid #8fa2e8}
+li.p2{border-left-color:var(--yel)}li.p3{border-left-color:var(--red)}
+li input{width:1.6rem;height:1.6rem;flex:none;accent-color:var(--blue)}
+details{flex:1;min-width:0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}
+small{display:block;color:var(--mute);font-weight:400}.late small{color:var(--red)}
+.done summary{text-decoration:line-through;opacity:.55}
+details p{white-space:pre-wrap;margin:.5rem 0}
+details button{margin:.25rem .4rem 0 0;padding:.3rem .7rem}
+#add{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));box-shadow:0 6px 20px #0005;border-radius:2rem;padding:.9rem 1.4rem}
+dialog{border:0;border-radius:1.25rem;background:var(--bg);color:var(--ink);width:min(32rem,94vw);padding:1.1rem}
+dialog::backdrop{background:#050b26aa}
+label{display:block;margin-bottom:.6rem;font-weight:600;font-size:.9rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+</style></head><body><main>
+<header><h1>bedo</h1><div id="date"></div><p id="stat"></p><progress id="bar" max="1" value="0" aria-label="Kemajuan"></progress></header>
+<section id="due"></section>
+<input id="q" type="search" placeholder="Cari tugas" aria-label="Cari tugas">
+<nav id="nav"></nav><ul id="list"></ul>
+<button id="add" class="main">+ Tambah tugas</button></main>
+<dialog id="dlg"><form id="f" method="dialog">
+<label>Tajuk<input name="title" required maxlength="120"></label>
+<label>Catatan<textarea name="note" rows="3"></textarea></label>
+<div class="two"><label>Tarikh akhir<input type="date" name="date"></label><label>Masa akhir<input type="time" name="time"></label>
+<label>Keutamaan<select name="pri"><option value="1">Rendah</option><option value="2" selected>Sederhana</option><option value="3">Tinggi</option></select></label>
+<label>Kategori<select name="cat"><option>Kerja</option><option>Peribadi</option><option>Belajar</option><option>Lain-lain</option></select></label></div>
+<button class="main">Simpan tugas</button> <button type="button" id="cancel">Batal</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id),K='bedo',F=['title','note','date','time','pri','cat'];
+let T=[],view='Semua',edit=null;
+try{T=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(T))}catch(e){$('stat').textContent='Tidak dapat menyimpan pada peranti ini.'}};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const late=t=>!t.done&&t.date&&new Date(t.date+'T'+(t.time||'23:59'))<new Date();
+const views={Semua:()=>1,'Hari ini':t=>t.date===today(),Lewat:late,Aktif:t=>!t.done,Siap:t=>t.done};
+function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e}
+const end=t=>new Date(t.date+'T'+(t.time||'23:59'));
+function left(t){const ms=end(t)-new Date(),s=Math.floor(Math.abs(ms)/1000),p=n=>String(n).padStart(2,'0');
+return `${ms<0?'Lewat':'Tinggal'} ${Math.floor(s/86400)} hari ${p(Math.floor(s/3600)%24)}:${p(Math.floor(s/60)%60)}:${p(s%60)}`}
+function count(tag,t,parent){const e=el(tag,left(t),parent);e.dataset.due=t.id;return e}
+function dueBox(){const box=$('due');box.replaceChildren();el('h2','Tarikh akhir terdekat',box);
+const next=T.filter(t=>!t.done&&t.date).sort((a,b)=>end(a)-end(b)).slice(0,3);
+if(!next.length)el('span','Tiada tarikh akhir. Tambah tarikh pada tugas untuk mula kiraan.',box);
+for(const t of next){const r=el('div','',box);el('span',t.title,r);count('b',t,r)}}
+let lateNow=0;
+setInterval(()=>{if(T.filter(late).length!==lateNow){const d=document.querySelector('details[open]');draw(d&&+d.dataset.id);return}
+for(const e of document.querySelectorAll('[data-due]')){const t=T.find(y=>y.id==e.dataset.due);if(t)e.textContent=left(t)}},1000);
+function draw(open){
+lateNow=T.filter(late).length;dueBox();
+const done=T.filter(t=>t.done).length;
+$('date').textContent=new Date().toLocaleDateString('ms-MY',{weekday:'long',day:'numeric',month:'long'});
+$('stat').textContent=T.length?`${done} daripada ${T.length} tugas siap, ${T.filter(late).length} lewat`:'Belum ada tugas.';
+$('bar').value=T.length?done/T.length:0;
+$('nav').replaceChildren();
+for(const v in views){const b=el('button',`${v} ${T.filter(views[v]).length}`,$('nav'));b.setAttribute('aria-pressed',v===view);b.onclick=()=>{view=v;draw()}}
+const q=$('q').value.toLowerCase();
+const rows=T.filter(t=>views[view](t)&&(t.title+' '+t.note+' '+t.cat).toLowerCase().includes(q))
+.sort((a,b)=>a.done-b.done||b.pri-a.pri||(a.date||'9').localeCompare(b.date||'9'));
+$('list').replaceChildren();
+if(!rows.length)el('small','Tiada tugas di sini. Tekan “+ Tambah tugas” untuk mula.',$('list'));
+for(const t of rows){
+const li=el('li','',$('list'));li.className='p'+t.pri+(t.done?' done':'')+(late(t)?' late':'');
+const c=el('input','',li);c.type='checkbox';c.checked=t.done;c.setAttribute('aria-label','Tanda siap: '+t.title);
+c.onchange=()=>{t.done=c.checked;save();draw()};
+const d=el('details','',li),s=el('summary',t.title,d);d.open=open===t.id;d.dataset.id=t.id;
+const when=t.date?new Date(t.date+'T00:00').toLocaleDateString('ms-MY',{day:'numeric',month:'short'}):'Tiada tarikh';
+el('small',`${t.cat}, ${when} ${t.time}${late(t)?' (lewat)':''}`,s);
+if(t.date&&!t.done){const c2=count('span',t,s);c2.className='cd'}
+el('p',t.note||'Tiada catatan.',d);
+el('small',`Keutamaan: ${['Rendah','Sederhana','Tinggi'][t.pri-1]}. Status: ${t.done?'Siap':'Belum siap'}. Dicipta: ${new Date(t.id).toLocaleDateString('ms-MY')}.`,d);
+el('button','Ubah',d).onclick=()=>form(t);
+const x=el('button','Padam',d);x.onclick=()=>{if(x.dataset.sure){T=T.filter(y=>y!==t);save();draw()}else{x.dataset.sure=1;x.textContent='Tekan lagi untuk padam';d.dataset.x=1}};
+}}
+function form(t){edit=t;$('f').reset();if(t)F.forEach(k=>$('f').elements[k].value=t[k]);$('dlg').showModal()}
+$('add').onclick=()=>form(null);$('cancel').onclick=()=>$('dlg').close();$('q').oninput=()=>draw();
+$('f').onsubmit=e=>{const v=Object.fromEntries(F.map(k=>[k,$('f').elements[k].value]));v.title=v.title.trim();
+if(!v.title){e.preventDefault();return}
+if(edit)Object.assign(edit,v);else{view='Semua';T.push({...v,id:Date.now(),done:false})}
+save();draw(edit&&edit.id)};
+draw();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
